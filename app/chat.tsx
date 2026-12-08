@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CvEmbed } from "./cv-embed";
 
 type ChatMessage = {
   id: string;
@@ -8,6 +9,21 @@ type ChatMessage = {
   text: string;
   isError?: boolean;
 };
+
+const PDF_URL_REGEX = /https?:\/\/\S+?\.pdf\b/i;
+
+function splitCvLink(text: string): { text: string; cvUrl?: string } {
+  const match = text.match(PDF_URL_REGEX);
+  if (!match) return { text };
+  const cvUrl = match[0];
+  const cleaned = text
+    .split(cvUrl)
+    .join("")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return { text: cleaned, cvUrl };
+}
 
 export function Chat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -81,24 +97,28 @@ export function Chat() {
               Preguntame sobre el perfil, la experiencia o la formación de Franco.
             </p>
           )}
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-            >
+          {messages.map((m) => {
+            const { text, cvUrl } = m.role === "agent" ? splitCvLink(m.text) : { text: m.text, cvUrl: undefined };
+            return (
               <div
-                className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm leading-relaxed ${
-                  m.role === "user"
-                    ? "bg-accent text-accent-foreground"
-                    : m.isError
-                      ? "bg-surface text-foreground/60 border border-border"
-                      : "bg-surface text-foreground border border-border"
-                }`}
+                key={m.id}
+                className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
               >
-                {m.text}
+                <div
+                  className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm leading-relaxed ${
+                    m.role === "user"
+                      ? "bg-accent text-accent-foreground"
+                      : m.isError
+                        ? "bg-surface text-foreground/60 border border-border"
+                        : "bg-surface text-foreground border border-border"
+                  }`}
+                >
+                  {text}
+                </div>
+                {cvUrl && <CvEmbed url={cvUrl} />}
               </div>
-            </div>
-          ))}
+            );
+          })}
           {isSending && (
             <div className="flex justify-start">
               <div className="flex items-center gap-1 rounded-2xl border border-border bg-surface px-4 py-3">

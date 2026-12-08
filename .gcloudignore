@@ -1,0 +1,11 @@
+# gcloud usa .gitignore como filtro de subida si este archivo no existe, lo que
+# excluiría public/cv.pdf (ignorado en git por tener datos personales, pero
+# necesario en la imagen). Este archivo evita ese fallback.
+node_modules/
+.next/
+.git/
+.gitignore
+.env*
+!.env.example
+*.md
+.vscode/
