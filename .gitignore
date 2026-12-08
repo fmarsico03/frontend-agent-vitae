@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# CV con datos personales (no va a git; se sirve en /cv.pdf y entra en la imagen al deployar)
+/public/cv.pdf
