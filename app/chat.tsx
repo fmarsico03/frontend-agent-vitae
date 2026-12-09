@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { CvEmbed } from "./cv-embed";
+
+const GREETING_PROMPT = "Hola";
+
+const markdownComponents = {
+  a: (props: React.ComponentPropsWithoutRef<"a">) => (
+    <a {...props} target="_blank" rel="noopener noreferrer" />
+  ),
+};
 
 type ChatMessage = {
   id: string;
@@ -31,20 +41,31 @@ export function Chat() {
   const [isSending, setIsSending] = useState(false);
   const contextIdRef = useRef<string | undefined>(undefined);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const hasGreetedRef = useRef(false);
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, isSending]);
 
-  async function sendMessage(text: string) {
+  useEffect(() => {
+    if (hasGreetedRef.current) return;
+    hasGreetedRef.current = true;
+    sendMessage(GREETING_PROMPT, { silent: true });
+    // Fires once on mount to greet the visitor with the agent's real opening reply.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function sendMessage(text: string, { silent = false }: { silent?: boolean } = {}) {
     const trimmed = text.trim();
     if (!trimmed || isSending) return;
 
-    setMessages((prev) => [
-      ...prev,
-      { id: crypto.randomUUID(), role: "user", text: trimmed },
-    ]);
-    setInput("");
+    if (!silent) {
+      setMessages((prev) => [
+        ...prev,
+        { id: crypto.randomUUID(), role: "user", text: trimmed },
+      ]);
+      setInput("");
+    }
     setIsSending(true);
 
     try {
@@ -92,11 +113,6 @@ export function Chat() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6">
-          {messages.length === 0 && (
-            <p className="mt-10 text-center text-sm text-foreground/50">
-              Preguntame sobre el perfil, la experiencia o la formación de Franco.
-            </p>
-          )}
           {messages.map((m) => {
             const { text, cvUrl } = m.role === "agent" ? splitCvLink(m.text) : { text: m.text, cvUrl: undefined };
             return (
@@ -105,15 +121,23 @@ export function Chat() {
                 className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm leading-relaxed ${
+                  className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm leading-relaxed ${
                     m.role === "user"
-                      ? "bg-accent text-accent-foreground"
+                      ? "whitespace-pre-wrap bg-accent text-accent-foreground"
                       : m.isError
                         ? "bg-surface text-foreground/60 border border-border"
                         : "bg-surface text-foreground border border-border"
                   }`}
                 >
-                  {text}
+                  {m.role === "agent" ? (
+                    <div className="markdown">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                        {text}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    text
+                  )}
                 </div>
                 {cvUrl && <CvEmbed url={cvUrl} />}
               </div>

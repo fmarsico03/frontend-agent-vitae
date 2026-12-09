@@ -6,8 +6,9 @@ export default function Home() {
     <div className="flex h-screen flex-col bg-background">
       <header className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-foreground">Vitae</span>
-          <span className="text-xs text-foreground/40">· agente de CV</span>
+          <span className="text-sm font-semibold text-foreground">
+            Agente de CV de Franco Marsico
+          </span>
         </div>
         <ThemeToggle />
       </header>
